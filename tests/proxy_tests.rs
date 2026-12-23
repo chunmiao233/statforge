@@ -193,6 +193,19 @@ fn connect_rejections_are_proxy_auth_not_tls() {
 #[test]
 fn proxy_connect_refusal_reports_proxy_host_check() {
     let port = free_port();
+    // Premise probe: this scenario needs the OS to refuse the connection
+    // immediately. Some runner images (GitHub Windows/macOS) silently drop
+    // SYNs to closed loopback ports, so the connect hangs instead of
+    // refusing; where the probe does not see ConnectionRefused the strict
+    // message assertion cannot be staged and the scenario is skipped.
+    let probe = std::net::TcpStream::connect_timeout(
+        &std::net::SocketAddr::from(([127, 0, 0, 1], port)),
+        std::time::Duration::from_millis(500),
+    );
+    match probe {
+        Err(error) if error.kind() == std::io::ErrorKind::ConnectionRefused => {}
+        _ => return,
+    }
     let workspace = tempfile::tempdir().expect("tempdir");
     let output = workspace.path().join("card.svg");
     let mut cmd = command("stats", "octocat", &output);
