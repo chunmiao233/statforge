@@ -30,7 +30,10 @@ where
 }
 
 fn stdout_string(output: &Output) -> String {
-    String::from_utf8_lossy(&output.stdout).into_owned()
+    // clap prints the binary file name in usage lines, which carries an
+    // ".exe" suffix on Windows; normalize it so the contract strings match
+    // on every platform.
+    String::from_utf8_lossy(&output.stdout).replace("statforge.exe", "statforge")
 }
 
 fn stderr_string(output: &Output) -> String {
