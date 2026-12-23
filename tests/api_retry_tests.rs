@@ -76,6 +76,12 @@ impl MockServer {
                 match listener.accept() {
                     Ok((mut stream, _)) => {
                         hits_thread.fetch_add(1, Ordering::SeqCst);
+                        // On Windows the accepted socket inherits the
+                        // listener's non-blocking mode (unlike Unix), which
+                        // makes reads return WouldBlock before the request
+                        // arrives and the close reset the response. Force
+                        // blocking mode so the read timeout applies.
+                        let _ = stream.set_nonblocking(false);
                         let _ = stream.set_read_timeout(Some(Duration::from_secs(1)));
                         let mut request = Vec::new();
                         let mut buffer = [0_u8; 4096];
