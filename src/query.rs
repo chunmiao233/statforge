@@ -261,7 +261,7 @@ fn decode_component(input: &str) -> Result<String> {
                 .ok_or_else(|| Error::args("query has invalid percent encoding"))?;
             let low = hex_value(bytes.next())
                 .ok_or_else(|| Error::args("query has invalid percent encoding"))?;
-            output.push(high << 4 | low);
+            output.push((high << 4) | low);
         } else {
             output.push(if byte == b'+' { b' ' } else { byte });
         }
