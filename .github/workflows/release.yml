@@ -1,0 +1,147 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build ${{ matrix.target }}
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+          - os: macos-14
+            target: aarch64-apple-darwin
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust 1.85.1
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.85.1
+          components: rustfmt, clippy
+          targets: ${{ matrix.target }}
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Test
+        run: cargo test --locked
+
+      - name: Clippy
+        run: cargo clippy --locked --all-targets -- -D warnings
+
+      - name: Release build
+        run: cargo build --release --locked --target ${{ matrix.target }}
+
+      - name: Verify tag and binary version
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="${GITHUB_REF_NAME#v}"
+          CARGO_VERSION="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)"
+          test "$VERSION" = "$CARGO_VERSION"
+          BIN="target/${{ matrix.target }}/release/statforge"
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            BIN="${BIN}.exe"
+          fi
+          test "$("$BIN" --version)" = "statforge ${VERSION}"
+
+      - name: Fixture SVG smoke check
+        run: cargo test --release --locked --test cli_contract
+
+      - name: Package Unix
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="${GITHUB_REF_NAME#v}"
+          TARGET="${{ matrix.target }}"
+          STAGE="stage/statforge-${VERSION}-${TARGET}"
+          rm -rf stage
+          mkdir -p "$STAGE" dist
+          cp "target/${TARGET}/release/statforge" "$STAGE/statforge"
+          tar -C "$STAGE" -czf "dist/statforge-${VERSION}-${TARGET}.tar.gz" statforge
+
+      - name: Package Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $version = $env:GITHUB_REF_NAME -replace '^v', ''
+          $target = "${{ matrix.target }}"
+          $root = (Get-Location).Path
+          $stage = Join-Path $root "stage\statforge-$version-$target"
+          $dist = Join-Path $root "dist"
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          New-Item -ItemType Directory -Force -Path $dist | Out-Null
+          Copy-Item -Path "target/$target/release/statforge.exe" -Destination (Join-Path $stage "statforge.exe")
+          Push-Location $stage
+          try {
+            Compress-Archive -Path "statforge.exe" -DestinationPath (Join-Path $dist "statforge-$version-$target.zip") -Force
+          } finally {
+            Pop-Location
+          }
+
+      - name: Upload archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: statforge-${{ matrix.target }}
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    name: Publish release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download archives
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Validate archives
+        shell: bash
+        run: |
+          set -euo pipefail
+          count="$(find dist -maxdepth 1 -type f \( -name 'statforge-*.zip' -o -name 'statforge-*.tar.gz' \) | wc -l)"
+          test "$count" -eq 3
+          for f in dist/statforge-*.zip; do
+            test "$(unzip -Z1 "$f" | wc -l)" -eq 1
+            unzip -Z1 "$f" | grep -qx 'statforge.exe'
+          done
+          for f in dist/statforge-*.tar.gz; do
+            test "$(tar -tzf "$f" | wc -l)" -eq 1
+            tar -tzf "$f" | grep -qx 'statforge'
+          done
+
+      - name: Create SHA256SUMS
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd dist
+          sha256sum statforge-*.zip statforge-*.tar.gz | sort -k2 > SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          files: |
+            dist/statforge-*.zip
+            dist/statforge-*.tar.gz
+            dist/SHA256SUMS
+          fail_on_unmatched_files: true
+          generate_release_notes: true

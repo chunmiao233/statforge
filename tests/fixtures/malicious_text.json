@@ -1,0 +1,58 @@
+{
+  "malicious_text": "<script>alert(\"xss\")</script> & \"double quotes\" 'single quotes' <tag> \n\t\r\u0000\u0001\u0007\u000b\u000c\u001b\u001f",
+  "title": "<script>alert('title')</script> & \"title\" \\ \n\u0000",
+  "name": "<script>alert('repo')</script> & \"quoted\" 'single'",
+  "full_name": "owner/repo",
+  "description": "<script>alert(\"repo\")</script> & \"quoted\" 'single' \n\t\r\u0000\u0007\u001b",
+  "language": "Rust & <script>alert('lang')</script>",
+  "stargazers_count": 7,
+  "forks_count": 3,
+  "open_issues_count": 2,
+  "fork": false,
+  "archived": false,
+  "owner": {
+    "login": "owner"
+  },
+  "id": "malicious-gist",
+  "public": true,
+  "updated_at": "2024-01-02T03:04:05Z",
+  "files": {
+    "<script>alert('file')</script> & \"quoted\" 'single'.rs": {
+      "filename": "<script>alert('file')</script> & \"quoted\" 'single'.rs",
+      "language": "Rust & <script>alert('gist-lang')</script>"
+    }
+  },
+  "languages": {
+    "<script>alert('language')</script> & \"quoted\"\u0000": 12345,
+    "Rust & <b>": 678
+  },
+  "repo": {
+    "name": "<script>alert('repo')</script> & \"quoted\" 'single'",
+    "full_name": "owner/repo",
+    "description": "<script>alert(\"repo\")</script> & \"quoted\" 'single' \n\t\r\u0000\u0007\u001b",
+    "language": "Rust & <script>alert('lang')</script>",
+    "stargazers_count": 7,
+    "forks_count": 3,
+    "open_issues_count": 2,
+    "fork": false,
+    "archived": false,
+    "owner": {
+      "login": "owner"
+    }
+  },
+  "gist": {
+    "id": "malicious-gist",
+    "description": "<script>alert(\"gist\")</script> & \"quoted\" 'single' \n\t\r\u0000\u0007\u001b",
+    "updated_at": "2024-01-02T03:04:05Z",
+    "public": true,
+    "files": {
+      "<script>alert('file')</script> & \"quoted\" 'single'.rs": {
+        "filename": "<script>alert('file')</script> & \"quoted\" 'single'.rs",
+        "language": "Rust & <script>alert('gist-lang')</script>"
+      }
+    },
+    "owner": {
+      "login": "owner"
+    }
+  }
+}

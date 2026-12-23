@@ -1,0 +1,62 @@
+name: Update statforge cards
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  STATFORGE_VERSION: "0.1.0"
+  STATFORGE_TARGET: x86_64-unknown-linux-gnu
+  # Repository that publishes statforge releases.
+  STATFORGE_REPO: statforge/statforge
+  STATS_PATH: assets/stats.svg
+  LANGUAGES_PATH: assets/languages.svg
+
+jobs:
+  update-cards:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Download statforge release binary
+        run: |
+          set -euo pipefail
+          asset="statforge-${STATFORGE_VERSION}-${STATFORGE_TARGET}.tar.gz"
+          url="https://github.com/${STATFORGE_REPO}/releases/download/v${STATFORGE_VERSION}/${asset}"
+          workdir="$(mktemp -d "${RUNNER_TEMP}/statforge.XXXXXX")"
+          curl --fail --silent --show-error --location --retry 3 \
+            --output "${workdir}/${asset}" "${url}"
+          tar -xzf "${workdir}/${asset}" -C "${workdir}"
+          chmod 0755 "${workdir}/statforge"
+          "${workdir}/statforge" --version
+          echo "${workdir}" >> "${GITHUB_PATH}"
+
+      - name: Generate stats and languages cards
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          STATFORGE_USER: ${{ github.repository_owner }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$(dirname "${STATS_PATH}")" "$(dirname "${LANGUAGES_PATH}")"
+          statforge stats "${STATFORGE_USER}" --force -o "${STATS_PATH}"
+          statforge languages "${STATFORGE_USER}" --force -o "${LANGUAGES_PATH}"
+
+      - name: Commit changed cards
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- "${STATS_PATH}" "${LANGUAGES_PATH}"
+          if git diff --cached --quiet -- "${STATS_PATH}" "${LANGUAGES_PATH}"; then
+            echo "No card changes to commit."
+          else
+            git commit -m "Update statforge cards"
+            git push
+          fi

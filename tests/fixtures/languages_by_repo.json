@@ -1,0 +1,28 @@
+{
+  "octocat/Hello-World": {
+    "JavaScript": 1200,
+    "Rust": 1200,
+    "HTML": 300
+  },
+  "octocat/Spoon-Knife": {
+    "Python": 2048,
+    "CSS": 1024,
+    "Makefile": 512
+  },
+  "octocat/linguist": {
+    "Ruby": 3000,
+    "C": 1000,
+    "Go": 1000,
+    "Shell": 1000
+  },
+  "octocat/data-science": {
+    "Jupyter Notebook": 1800,
+    "Python": 600,
+    "R": 600
+  },
+  "octocat/forked-repo": {
+    "TypeScript": 2500,
+    "CSS": 500
+  },
+  "octocat/empty-repo": {}
+}

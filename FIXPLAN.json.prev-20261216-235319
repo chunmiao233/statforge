@@ -1,0 +1,12 @@
+{
+ "steps": [
+  {
+   "id": "box-test-helper",
+   "context": [
+    "tests/unit/cli.rs"
+   ],
+   "verify": "test",
+   "instruction": "监工第十轮裁决的收尾遗漏：ParseOutcome::Command 已改 Box<ParsedCommand>，但 tests/unit/cli.rs:20 的辅助函数仍直接返回 command 导致 E0308。按裁决原文把该返回处改为 *command（Ok(ParseOutcome::Command(command)) => *command）。仅此一处，完成后 cargo test --locked 须 100/100、clippy -D warnings 须清零。"
+  }
+ ]
+}

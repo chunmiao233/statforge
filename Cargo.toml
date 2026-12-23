@@ -1,0 +1,20 @@
+[package]
+name = "statforge"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85.1"
+
+[[bin]]
+name = "statforge"
+path = "src/main.rs"
+
+[dependencies]
+clap = { version = "=4.5.32", default-features = false, features = ["derive", "std", "help", "usage", "error-context"] }
+tokio = { version = "=1.44.1", default-features = false, features = ["rt-multi-thread", "macros", "time", "sync"] }
+reqwest = { version = "=0.12.15", default-features = false, features = ["json", "rustls-tls"] }
+serde = { version = "=1.0.219", default-features = false, features = ["derive"] }
+serde_json = { version = "=1.0.140", default-features = false, features = [] }
+quick-xml = { version = "=0.37.2", default-features = false, features = ["serialize"] }
+tempfile = { version = "=3.19.1", default-features = false, features = [] }
+url = { version = "=2.5.4", default-features = false, features = [] }
+thiserror = { version = "=2.0.12", default-features = false, features = [] }
